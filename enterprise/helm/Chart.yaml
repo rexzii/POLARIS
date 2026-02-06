@@ -1,0 +1,17 @@
+apiVersion: v2
+name: polaris
+description: Polaris Decision Intelligence Engine
+type: application
+version: 2.1.0
+appVersion: "2.1.0"
+keywords:
+  - ai
+  - decision-intelligence
+  - autonomous-systems
+  - enterprise
+home: https://polaris.ai
+sources:
+  - https://github.com/polaris-ai/polaris
+maintainers:
+  - name: Polaris Team
+    email: team@polaris.ai

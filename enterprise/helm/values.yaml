@@ -1,0 +1,270 @@
+# Polaris Decision Intelligence Engine - Helm Values
+
+# Global settings
+global:
+  imageRegistry: "polaris"
+  imagePullSecrets: []
+  storageClass: "standard"
+
+  # Enterprise features
+  enterprise:
+    enabled: true
+    licenseKey: ""
+    auditLogging: true
+    complianceMode: "gdpr"  # gdpr, hipaa, pci, soc2
+
+# Decision Engine settings
+decisionEngine:
+  enabled: true
+  replicaCount: 3
+
+  image:
+    repository: polaris/decision-engine
+    tag: "v2.1.0"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 8080
+    annotations: {}
+
+  resources:
+    limits:
+      cpu: 2000m
+      memory: 4Gi
+    requests:
+      cpu: 1000m
+      memory: 2Gi
+
+  config:
+    environment: production
+    logLevel: info
+    decisionTimeoutMs: 5000
+    executionTimeoutMs: 30000
+    defaultConfidenceThreshold: 0.7
+    defaultRiskThreshold: 0.5
+    maxConcurrentDecisions: 10000
+
+  security:
+    serviceAccount:
+      create: true
+      name: polaris-engine
+      annotations: {}
+
+# API Gateway settings
+apiGateway:
+  enabled: true
+  replicaCount: 2
+
+  image:
+    repository: polaris/api-gateway
+    tag: "v2.1.0"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: LoadBalancer
+    port: 80
+    httpsPort: 443
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-type: nlb
+      service.beta.kubernetes.io/aws-load-balancer-ssl-cert: "arn:aws:acm:region:account:certificate/cert-id"
+
+  ingress:
+    enabled: true
+    className: nginx
+    annotations:
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+      nginx.ingress.kubernetes.io/rate-limit: "1000"
+      nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+    hosts:
+      - host: api.polaris.yourcompany.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: polaris-tls
+        hosts:
+          - api.polaris.yourcompany.com
+
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+
+# Intelligence Layer (ML Models)
+intelligence:
+  enabled: true
+  replicaCount: 2
+
+  image:
+    repository: polaris/intelligence
+    tag: "v2.1.0"
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 4000m
+      memory: 8Gi
+      nvidia.com/gpu: 1
+    requests:
+      cpu: 2000m
+      memory: 4Gi
+      nvidia.com/gpu: 1
+
+# Database settings
+postgresql:
+  enabled: true
+  auth:
+    postgresPassword: "change-me-in-production"
+    username: "polaris"
+    password: "change-me-in-production"
+    database: "polaris"
+
+  architecture: replication
+  primary:
+    persistence:
+      enabled: true
+      size: 100Gi
+      storageClass: "fast-ssd"
+
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+# Redis settings
+redis:
+  enabled: true
+  architecture: replication
+  auth:
+    enabled: true
+    password: "change-me-in-production"
+
+  master:
+    persistence:
+      enabled: true
+      size: 50Gi
+      storageClass: "fast-ssd"
+
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+# Kafka settings
+kafka:
+  enabled: true
+  replicas: 3
+  listeners:
+    client:
+      protocol: PLAINTEXT
+    external:
+      protocol: SSL
+  persistence:
+    enabled: true
+    size: 100Gi
+    storageClass: "fast-ssd"
+
+  metrics:
+    kafka:
+      enabled: true
+      serviceMonitor:
+        enabled: true
+
+# Monitoring stack
+monitoring:
+  enabled: true
+
+  prometheus:
+    enabled: true
+    server:
+      persistentVolume:
+        enabled: true
+        size: 50Gi
+
+  grafana:
+    enabled: true
+    adminPassword: "change-me-in-production"
+    persistence:
+      enabled: true
+      size: 10Gi
+
+  alertmanager:
+    enabled: true
+
+# Logging stack
+logging:
+  enabled: true
+
+  elasticsearch:
+    enabled: true
+    persistence:
+      enabled: true
+      size: 100Gi
+
+  kibana:
+    enabled: true
+
+  fluentd:
+    enabled: true
+
+# Security settings
+security:
+  networkPolicy:
+    enabled: true
+
+  podSecurityPolicy:
+    enabled: false
+
+  rbac:
+    create: true
+
+  serviceAccount:
+    create: true
+
+  secrets:
+    # Create these secrets before deployment
+    database:
+      create: false  # Set to true and provide values for auto-creation
+      name: "polaris-database-secret"
+    redis:
+      create: false
+      name: "polaris-redis-secret"
+    kafka:
+      create: false
+      name: "polaris-kafka-secret"
+
+# High availability settings
+ha:
+  enabled: true
+  zoneSpread: true
+  podAntiAffinity: hard
+
+# Backup settings
+backup:
+  enabled: true
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  retention: 30
+
+  postgresql:
+    enabled: true
+  redis:
+    enabled: true
+  kafka:
+    enabled: true
+
+# Scaling settings
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# Node selector and tolerations
+nodeSelector: {}
+tolerations: []
+affinity: {}

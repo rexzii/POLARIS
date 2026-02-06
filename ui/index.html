@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polaris Decision Intelligence Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .nav {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .nav-tabs {
+            display: flex;
+            list-style: none;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border-radius: 8px;
+            margin-right: 10px;
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+            background: #e9ecef;
+            color: #495057;
+        }
+
+        .nav-tab.active {
+            background: #007bff;
+            color: white;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .decision-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 5px solid #007bff;
+        }
+
+        .decision-status {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .decision-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #007bff;
+        }
+
+        .metric-label {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #28a745;
+        }
+
+        .status-offline {
+            background: #dc3545;
+        }
+
+        .status-unknown {
+            background: #ffc107;
+        }
+
+        /* Timeline Styles */
+        .timeline-step {
+            text-align: center;
+            flex: 1;
+        }
+
+        .step-icon {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .step-label {
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .timeline-arrow {
+            font-size: 1.5em;
+            color: #6c757d;
+            align-self: center;
+        }
+
+        /* Decision Card Styles */
+        .decision-card-enhanced {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-left: 5px solid #007bff;
+            position: relative;
+        }
+
+        .decision-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .decision-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .decision-status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d4edda; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+        .status-executed { background: #d1ecf1; color: #0c5460; }
+
+        .decision-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .decision-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .decision-metrics {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .metric-label {
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .metric-value {
+            font-weight: bold;
+        }
+
+        .confidence-high { color: #28a745; }
+        .confidence-medium { color: #ffc107; }
+        .confidence-low { color: #dc3545; }
+
+        .decision-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s ease;
+        }
+
+        .btn-approve { background: #28a745; color: white; }
+        .btn-modify { background: #007bff; color: white; }
+        .btn-simulate { background: #6f42c1; color: white; }
+        .btn-escalate { background: #fd7e14; color: white; }
+        .btn-rollback { background: #dc3545; color: white; }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .alternatives-section {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .alternatives-toggle {
+            background: none;
+            border: none;
+            color: #007bff;
+            cursor: pointer;
+            font-size: 0.9em;
+            padding: 5px 0;
+        }
+
+        .alternatives-list {
+            display: none;
+            margin-top: 10px;
+        }
+
+        .alternative-item {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 Polaris Decision Intelligence Engine</h1>
+            <p>FAANG-Level Autonomous Decision Making Platform</p>
+            <div style="margin-top: 15px;">
+                <span class="status-indicator status-unknown" id="backend-status"></span>
+                <span>Backend: Checking...</span>
+                <span style="margin-left: 20px;">
+                    <span class="status-indicator status-unknown" id="api-status"></span>
+                    <span>API: Checking...</span>
+                </span>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <ul class="nav-tabs">
+                <li class="nav-tab active" data-tab="signals">📡 Signal Control Center</li>
+                <li class="nav-tab" data-tab="context">🌐 Global Context Map</li>
+                <li class="nav-tab" data-tab="truth">⚖️ Truth Resolution</li>
+                <li class="nav-tab" data-tab="decisions">🎯 Decision Command Center</li>
+                <li class="nav-tab" data-tab="policies">🛑 Policy Studio</li>
+                <li class="nav-tab" data-tab="execution">🚦 Execution Orchestrator</li>
+                <li class="nav-tab" data-tab="learning">🧠 Learning Dashboard</li>
+                <li class="nav-tab" data-tab="human">🧍 Human Review Console</li>
+                <li class="nav-tab" data-tab="simulation">🧬 Simulation Lab</li>
+                <li class="nav-tab" data-tab="security">🔐 Trust & Security</li>
+            </ul>
+        </nav>
+
+        <div class="content">
+            <!-- Signal Control Center -->
+            <section class="section active" id="signals">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">📡 Signal Control Center</h2>
+
+                <!-- Control Panel -->
+                <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                    <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+                        <div>
+                            <label style="font-weight: bold; margin-right: 10px;">Filter by Region:</label>
+                            <select id="region-filter" style="padding: 5px 10px; border-radius: 5px; border: 1px solid #ddd;">
+                                <option value="all">All Regions</option>
+                                <option value="us-east">US East</option>
+                                <option value="us-west">US West</option>
+                                <option value="eu-west">EU West</option>
+                                <option value="asia-pacific">Asia Pacific</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-weight: bold; margin-right: 10px;">Signal Category:</label>
+                            <select id="category-filter" style="padding: 5px 10px; border-radius: 5px; border: 1px solid #ddd;">
+                                <option value="all">All Categories</option>
+                                <option value="user">👤 User</option>
+                                <option value="system">⚙️ System</option>
+                                <option value="business">💼 Business</option>
+                                <option value="external">🌐 External</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn" onclick="toggleLiveStreams()" id="pause-btn">⏸️ Pause Streams</button>
+                            <button class="btn" onclick="rewindStreams()" style="background: #6c757d;">⏪ Rewind</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Signal Universe Grid -->
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+
+                    <!-- Live Signal Streams -->
+                    <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                        <h3 style="margin-bottom: 15px;">Live Signal Streams</h3>
+                        <div id="signal-streams" style="max-height: 400px; overflow-y: auto;">
+                            <!-- Signal items will be populated here -->
+                        </div>
+                    </div>
+
+                    <!-- Signal Heatmap & Metrics -->
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+
+                        <!-- Signal Heatmap -->
+                        <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                            <h3 style="margin-bottom: 15px;">Signal Heatmap by Region</h3>
+                            <div id="signal-heatmap" style="height: 200px; display: flex; align-items: end; justify-content: space-around; background: #f8f9fa; border-radius: 5px; padding: 10px;">
+                                <!-- Heatmap bars will be populated here -->
+                            </div>
+                        </div>
+
+                        <!-- Rate Spikes & Schema -->
+                        <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                            <h3 style="margin-bottom: 15px;">Rate Spikes & Schema</h3>
+                            <div id="rate-spikes">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                    <span>Current Rate:</span>
+                                    <span id="current-rate" style="font-weight: bold; color: #007bff;">2.3K/sec</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                    <span>Peak Today:</span>
+                                    <span style="font-weight: bold; color: #28a745;">5.1K/sec</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span>Schema Version:</span>
+                                    <span style="font-weight: bold;">v2.1.4</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Late/Dropped Events -->
+                        <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                            <h3 style="margin-bottom: 15px;">Event Health</h3>
+                            <div id="event-health">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                    <span>Late Events:</span>
+                                    <span style="color: #ffc107; font-weight: bold;">23 (0.02%)</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span>Dropped Events:</span>
+                                    <span style="color: #dc3545; font-weight: bold;">5 (0.004%)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Global Context Map -->
+            <section class="section" id="context">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">🌐 Global Context Map</h2>
+
+                <!-- Context Timeline -->
+                <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                    <h3 style="margin-bottom: 15px;">Global System State Timeline</h3>
+                    <div id="context-timeline" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                        <!-- Timeline will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Context Grid -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+
+                    <!-- User/Session Context Inspector -->
+                    <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                        <h3 style="margin-bottom: 15px;">User/Session Context Inspector</h3>
+                        <div id="user-context">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                <span>Active Sessions:</span>
+                                <span style="font-weight: bold; color: #007bff;">1,247</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                <span>Avg Session Duration:</span>
+                                <span style="font-weight: bold;">24m 32s</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                <span>Trust Score Distribution:</span>
+                                <span style="font-weight: bold;">High: 68%, Med: 25%, Low: 7%</span>
+                            </div>
+                            <div style="margin-top: 15px;">
+                                <button class="btn" onclick="inspectUserSession()">🔍 Inspect Random Session</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Geo-aware Context Layers -->
+                    <div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                        <h3 style="margin-bottom: 15px;">Geo-aware Context Layers</h3>
+                        <div id="geo-context" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            <div style="text-align: center; padding: 15px; background: #e3f2fd; border-radius: 8px;">
+                                <div style="font-size: 2em; margin-bottom: 5px;">🇺🇸</div>
+                                <div style="font-weight: bold;">US East</div>
+                                <div style="font-size: 0.9em; color: #6c757d;">Latency: 12ms</div>
+                                <div style="font-size: 0.9em; color: #6c757d;">Active: 423</div>
+                            </div>
+                            <div style="text-align: center; padding: 15px; background: #f3e5f5; border-radius: 8px;">
+                                <div style="font-size: 2em; margin-bottom: 5px;">🇪🇺</div>
+                                <div style="font-weight: bold;">EU West</div>
+                                <div style="font-size: 0.9em; color: #6c757d;">Latency: 45ms</div>
+                                <div style="font-size: 0.9em; color: #6c757d;">Active: 189</div>
+                            </div>
+                            <div style="text-align: center; padding: 15px; background: #e8f5e8; border-radius: 8px;">
+                                <div style="font-size: 2em; margin-bottom: 5px;">🇯🇵</div>
+                                <div style="font-weight: bold;">Asia Pacific</div>
+                                <div style="font-size: 0.9em; color: #6c757d;">Latency: 78ms</div>
+                                <div style="font-size: 0.9em; color: #6c757d;">Active: 312</div>
+                            </div>
+                            <div style="text-align: center; padding: 15px; background: #fff3e0; border-radius: 8px;">
+                                <div style="font-size: 2em; margin-bottom: 5px;">🇦🇺</div>
+                                <div style="font-weight: bold;">Australia</div>
+                                <div style="font-size: 0.9em; color: #6c757d;">Latency: 156ms</div>
+                                <div style="font-size: 0.9em; color: #6c757d;">Active: 98</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dependency Graph Visualization -->
+                <div style="background: white; padding: 20px; border-radius: 10px; margin-top: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                    <h3 style="margin-bottom: 15px;">Dependency Graph Visualization</h3>
+                    <div id="dependency-graph" style="height: 300px; background: #f8f9fa; border-radius: 10px; display: flex; align-items: center; justify-content: center; position: relative;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 4em; margin-bottom: 10px;">🔗</div>
+                            <div style="font-weight: bold; margin-bottom: 10px;">Service Dependencies</div>
+                            <div style="color: #6c757d;">Interactive dependency graph visualization</div>
+                            <div style="margin-top: 15px;">
+                                <button class="btn" onclick="showDependencyGraph()">View Full Graph</button>
+                            </div>
+                        </div>
+
+                        <!-- Mock dependency nodes -->
+                        <div style="position: absolute; top: 20%; left: 10%; background: #007bff; color: white; padding: 8px 12px; border-radius: 20px; font-size: 0.8em;">API Gateway</div>
+                        <div style="position: absolute; top: 40%; left: 30%; background: #28a745; color: white; padding: 8px 12px; border-radius: 20px; font-size: 0.8em;">Decision Engine</div>
+                        <div style="position: absolute; top: 60%; left: 50%; background: #ffc107; color: black; padding: 8px 12px; border-radius: 20px; font-size: 0.8em;">Database</div>
+                        <div style="position: absolute; top: 30%; left: 70%; background: #dc3545; color: white; padding: 8px 12px; border-radius: 20px; font-size: 0.8em;">Cache</div>
+                        <div style="position: absolute; top: 70%; left: 85%; background: #6f42c1; color: white; padding: 8px 12px; border-radius: 20px; font-size: 0.8em;">Monitoring</div>
+                    </div>
+                </div>
+
+                <!-- Time Travel Controls -->
+                <div style="background: white; padding: 20px; border-radius: 10px; margin-top: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                    <h3 style="margin-bottom: 15px;">Time Travel Controls</h3>
+                    <div style="display: flex; align-items: center; gap: 20px;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <button class="btn" onclick="timeTravel('past')" style="background: #6c757d;">⏪ Past</button>
+                            <span id="current-time" style="font-weight: bold;">Now</span>
+                            <button class="btn" onclick="timeTravel('future')" style="background: #6c757d;">⏩ Future</button>
+                        </div>
+                        <div style="flex: 1;">
+                            <input type="range" id="time-slider" min="0" max="100" value="100" style="width: 100%;" oninput="updateTimeDisplay()">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.8em; color: #6c757d; margin-top: 5px;">
+                                <span>1 hour ago</span>
+                                <span>Now</span>
+                                <span>Predicted +1h</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Truth Resolution Workspace -->
+            <section class="section" id="truth">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">⚖️ Truth Resolution Workspace</h2>
+                <p>Conflicting data resolution and confidence management coming soon...</p>
+            </section>
+
+            <!-- Decision Command Center -->
+            <section class="section" id="decisions">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">🎯 Decision Command Center</h2>
+                <div id="decision-timeline" style="margin-bottom: 30px;">
+                    <h3>Decision Timeline View</h3>
+                    <div style="display: flex; justify-content: space-between; margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                        <div class="timeline-step" data-step="draft">
+                            <div class="step-icon">📝</div>
+                            <div class="step-label">Draft</div>
+                        </div>
+                        <div class="timeline-arrow">→</div>
+                        <div class="timeline-step" data-step="evaluated">
+                            <div class="step-icon">🔍</div>
+                            <div class="step-label">Evaluated</div>
+                        </div>
+                        <div class="timeline-arrow">→</div>
+                        <div class="timeline-step" data-step="simulated">
+                            <div class="step-icon">🎭</div>
+                            <div class="step-label">Simulated</div>
+                        </div>
+                        <div class="timeline-arrow">→</div>
+                        <div class="timeline-step" data-step="executed">
+                            <div class="step-icon">⚡</div>
+                            <div class="step-label">Executed</div>
+                        </div>
+                        <div class="timeline-arrow">→</div>
+                        <div class="timeline-step" data-step="learned">
+                            <div class="step-icon">🧠</div>
+                            <div class="step-label">Learned</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="decision-cards" style="display: grid; gap: 20px;">
+                    <!-- Decision cards will be populated here -->
+                </div>
+            </section>
+
+            <!-- Policy Studio -->
+            <section class="section" id="policies">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">🛑 Policy Studio</h2>
+                <p>Policy rules editor and ethics management coming soon...</p>
+            </section>
+
+            <!-- Execution Orchestrator -->
+            <section class="section" id="execution">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">🚦 Execution Orchestrator</h2>
+                <p>Action queue and execution control coming soon...</p>
+            </section>
+
+            <!-- Learning Intelligence Dashboard -->
+            <section class="section" id="learning">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">🧠 Learning Intelligence Dashboard</h2>
+                <p>Decision success tracking and model improvement coming soon...</p>
+            </section>
+
+            <!-- Human Review Console -->
+            <section class="section" id="human">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">🧍 Human Review Console</h2>
+                <p>Risk-flagged decisions and human override interface coming soon...</p>
+            </section>
+
+            <!-- Simulation Lab -->
+            <section class="section" id="simulation">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">🧬 Simulation Lab</h2>
+                <p>What-if scenarios and simulation tools coming soon...</p>
+            </section>
+
+            <!-- Trust & Security Console -->
+            <section class="section" id="security">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">🔐 Trust & Security Console</h2>
+                <p>Access logs and security monitoring coming soon...</p>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+
+                // Add active class to clicked tab
+                tab.classList.add('active');
+                const tabId = tab.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+
+                // Load content for specific tabs
+                if (tabId === 'decisions') {
+                    loadDecisions();
+                }
+            });
+        });
+
+        // Check system status
+        async function checkStatus() {
+            try {
+                // Check backend
+                const backendResponse = await fetch('http://localhost:8080/health');
+                const backendStatus = document.getElementById('backend-status');
+                if (backendResponse.ok) {
+                    backendStatus.className = 'status-indicator status-online';
+                } else {
+                    backendStatus.className = 'status-indicator status-offline';
+                }
+            } catch (error) {
+                document.getElementById('backend-status').className = 'status-indicator status-offline';
+            }
+
+            try {
+                // Check API
+                const apiResponse = await fetch('http://localhost:8081/health');
+                const apiStatus = document.getElementById('api-status');
+                if (apiResponse.ok) {
+                    apiStatus.className = 'status-indicator status-online';
+                } else {
+                    apiStatus.className = 'status-indicator status-offline';
+                }
+            } catch (error) {
+                document.getElementById('api-status').className = 'status-indicator status-offline';
+            }
+        }
+
+        // Load decisions for Decision Command Center
+        async function loadDecisions() {
+            const decisionCards = document.getElementById('decision-cards');
+            decisionCards.innerHTML = '<div style="text-align: center; padding: 40px;"><span class="loading"></span> Loading decisions...</div>';
+
+            try {
+                // For now, show mock decisions since the API might not be fully implemented
+                const mockDecisions = [
+                    {
+                        id: 'dec-001',
+                        goal: 'Approve high-value purchase',
+                        context: 'Gold tier customer attempting $500 purchase with 95% confidence score',
+                        recommendation: 'Approve with 10% discount',
+                        confidence: 0.95,
+                        risk: 0.05,
+                        cost: '$50',
+                        latency: '50ms',
+                        safety: 'High',
+                        status: 'pending',
+                        alternatives: [
+                            'Approve without discount',
+                            'Require additional verification',
+                            'Decline transaction'
+                        ]
+                    },
+                    {
+                        id: 'dec-002',
+                        goal: 'Route delivery optimization',
+                        context: 'Real-time traffic data shows 20min delay on primary route',
+                        recommendation: 'Reroute via secondary path',
+                        confidence: 0.87,
+                        risk: 0.12,
+                        cost: '$2.50',
+                        latency: '200ms',
+                        safety: 'Medium',
+                        status: 'approved',
+                        alternatives: [
+                            'Maintain current route',
+                            'Use drone delivery',
+                            'Delay delivery 30min'
+                        ]
+                    },
+                    {
+                        id: 'dec-003',
+                        goal: 'Fraud detection alert',
+                        context: 'Unusual login pattern detected from new device',
+                        recommendation: 'Require 2FA verification',
+                        confidence: 0.92,
+                        risk: 0.08,
+                        cost: '$0.10',
+                        latency: '100ms',
+                        safety: 'High',
+                        status: 'executed',
+                        alternatives: [
+                            'Block account temporarily',
+                            'Send security notification',
+                            'Allow with monitoring'
+                        ]
+                    }
+                ];
+
+                setTimeout(() => {
+                    decisionCards.innerHTML = mockDecisions.map(decision => createDecisionCard(decision)).join('');
+                }, 1000);
+
+            } catch (error) {
+                decisionCards.innerHTML = `<div class="result error">Error loading decisions: ${error.message}</div>`;
+            }
+        }
+
+        // Create decision card HTML
+        function createDecisionCard(decision) {
+            const confidenceClass = decision.confidence > 0.9 ? 'confidence-high' :
+                                   decision.confidence > 0.7 ? 'confidence-medium' : 'confidence-low';
+
+            return `
+                <div class="decision-card-enhanced">
+                    <div class="decision-header">
+                        <div class="decision-title">${decision.goal}</div>
+                        <div class="decision-status-badge status-${decision.status}">${decision.status.toUpperCase()}</div>
+                    </div>
+
+                    <div class="decision-content">
+                        <div>
+                            <h4>Context Summary</h4>
+                            <p style="margin-bottom: 15px; color: #6c757d;">${decision.context}</p>
+
+                            <h4>AI Recommendation</h4>
+                            <p style="font-weight: bold; color: #007bff; margin-bottom: 15px;">${decision.recommendation}</p>
+
+                            <div class="alternatives-section">
+                                <button class="alternatives-toggle" onclick="toggleAlternatives('${decision.id}')">
+                                    Show Rejected Alternatives (${decision.alternatives.length})
+                                </button>
+                                <div class="alternatives-list" id="alternatives-${decision.id}">
+                                    ${decision.alternatives.map(alt => `<div class="alternative-item">${alt}</div>`).join('')}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="decision-metrics">
+                            <div class="metric-item">
+                                <span class="metric-label">Confidence:</span>
+                                <span class="metric-value ${confidenceClass}">${(decision.confidence * 100).toFixed(1)}%</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Risk Level:</span>
+                                <span class="metric-value">${(decision.risk * 100).toFixed(1)}%</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Cost:</span>
+                                <span class="metric-value">${decision.cost}</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Latency:</span>
+                                <span class="metric-value">${decision.latency}</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Safety:</span>
+                                <span class="metric-value">${decision.safety}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="decision-actions">
+                        <button class="action-btn btn-approve" onclick="handleDecisionAction('${decision.id}', 'approve')">✅ Approve</button>
+                        <button class="action-btn btn-modify" onclick="handleDecisionAction('${decision.id}', 'modify')">✏️ Modify</button>
+                        <button class="action-btn btn-simulate" onclick="handleDecisionAction('${decision.id}', 'simulate')">🎭 Simulate</button>
+                        <button class="action-btn btn-escalate" onclick="handleDecisionAction('${decision.id}', 'escalate')">🧍 Escalate to Human</button>
+                        <button class="action-btn btn-rollback" onclick="handleDecisionAction('${decision.id}', 'rollback')">↶ Rollback</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Toggle alternatives visibility
+        function toggleAlternatives(decisionId) {
+            const alternativesList = document.getElementById(`alternatives-${decisionId}`);
+            const toggleBtn = event.target;
+
+            if (alternativesList.style.display === 'block') {
+                alternativesList.style.display = 'none';
+                toggleBtn.textContent = toggleBtn.textContent.replace('Hide', 'Show');
+            } else {
+                alternativesList.style.display = 'block';
+                toggleBtn.textContent = toggleBtn.textContent.replace('Show', 'Hide');
+            }
+        }
+
+        // Handle decision actions
+        function handleDecisionAction(decisionId, action) {
+            alert(`Action "${action}" triggered for decision ${decisionId}. This would call the API in a real implementation.`);
+            // In a real implementation, this would make API calls to:
+            // - POST /api/v1/decisions/{id}/approve
+            // - POST /api/v1/decisions/{id}/modify
+            // - POST /api/v1/decisions/simulate
+            // - POST /api/v1/decisions/{id}/escalate
+            // - POST /api/v1/decisions/{id}/rollback
+        }
+
+        // Check status on load and every 30 seconds
+        checkStatus();
+        setInterval(checkStatus, 30000);
+
+        // Load initial decisions if on decisions tab
+        if (document.querySelector('.nav-tab.active').getAttribute('data-tab') === 'decisions') {
+            loadDecisions();
+        }
+
+        // Signal Control Center functionality
+        let streamsPaused = false;
+        let streamInterval;
+
+        function loadSignalStreams() {
+            const signalStreams = document.getElementById('signal-streams');
+            const mockSignals = [
+                { id: 'sig-001', type: 'user', region: 'us-east', message: 'User login attempt', timestamp: new Date().toISOString(), category: 'User' },
+                { id: 'sig-002', type: 'system', region: 'eu-west', message: 'CPU usage spike detected', timestamp: new Date().toISOString(), category: 'System' },
+                { id: 'sig-003', type: 'business', region: 'asia-pacific', message: 'Large order placed', timestamp: new Date().toISOString(), category: 'Business' },
+                { id: 'sig-004', type: 'external', region: 'us-west', message: 'API rate limit exceeded', timestamp: new Date().toISOString(), category: 'External' },
+                { id: 'sig-005', type: 'user', region: 'us-east', message: 'Password reset requested', timestamp: new Date().toISOString(), category: 'User' },
+            ];
+
+            signalStreams.innerHTML = mockSignals.map(signal => `
+                <div style="border-left: 4px solid ${getCategoryColor(signal.category)}; padding: 10px 15px; margin: 10px 0; background: #f8f9fa; border-radius: 5px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: bold;">${signal.message}</span>
+                        <span style="font-size: 0.8em; color: #6c757d;">${signal.region}</span>
+                    </div>
+                    <div style="font-size: 0.9em; color: #495057; margin-top: 5px;">
+                        ${signal.category} • ${new Date(signal.timestamp).toLocaleTimeString()}
+                    </div>
+                </div>
+            `).join('');
+
+            loadSignalHeatmap();
+        }
+
+        function getCategoryColor(category) {
+            const colors = {
+                'User': '#007bff',
+                'System': '#28a745',
+                'Business': '#ffc107',
+                'External': '#dc3545'
+            };
+            return colors[category] || '#6c757d';
+        }
+
+        function loadSignalHeatmap() {
+            const heatmap = document.getElementById('signal-heatmap');
+            const regions = ['US East', 'US West', 'EU West', 'Asia Pacific'];
+            const intensities = [85, 60, 45, 70]; // Mock intensity values
+
+            heatmap.innerHTML = regions.map((region, index) => `
+                <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                    <div style="height: ${intensities[index]}px; width: 30px; background: linear-gradient(to top, #007bff, #00d4ff); border-radius: 3px 3px 0 0; margin-bottom: 5px;"></div>
+                    <div style="font-size: 0.8em; text-align: center; writing-mode: vertical-rl; text-orientation: mixed;">${region}</div>
+                </div>
+            `).join('');
+        }
+
+        function toggleLiveStreams() {
+            const pauseBtn = document.getElementById('pause-btn');
+            streamsPaused = !streamsPaused;
+
+            if (streamsPaused) {
+                pauseBtn.innerHTML = '▶️ Resume Streams';
+                pauseBtn.style.background = '#28a745';
+                clearInterval(streamInterval);
+            } else {
+                pauseBtn.innerHTML = '⏸️ Pause Streams';
+                pauseBtn.style.background = '';
+                startLiveUpdates();
+            }
+        }
+
+        function rewindStreams() {
+            // Mock rewind functionality
+            alert('Rewinding signal streams to 5 minutes ago...');
+            loadSignalStreams();
+        }
+
+        function startLiveUpdates() {
+            if (!streamsPaused) {
+                streamInterval = setInterval(() => {
+                    // Add a new random signal every few seconds
+                    if (Math.random() > 0.7) {
+                        addNewSignal();
+                    }
+                }, 3000);
+            }
+        }
+
+        function addNewSignal() {
+            const signalStreams = document.getElementById('signal-streams');
+            const categories = ['User', 'System', 'Business', 'External'];
+            const messages = [
+                'New user registration',
+                'Database query timeout',
+                'Payment processed',
+                'Webhook delivery failed',
+                'Session expired',
+                'Cache miss rate increased'
+            ];
+            const regions = ['us-east', 'us-west', 'eu-west', 'asia-pacific'];
+
+            const randomCategory = categories[Math.floor(Math.random() * categories.length)];
+            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+            const randomRegion = regions[Math.floor(Math.random() * regions.length)];
+
+            const newSignal = document.createElement('div');
+            newSignal.style.cssText = `
+                border-left: 4px solid ${getCategoryColor(randomCategory)};
+                padding: 10px 15px;
+                margin: 10px 0;
+                background: #f8f9fa;
+                border-radius: 5px;
+                animation: fadeIn 0.5s ease-in;
+            `;
+            newSignal.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-weight: bold;">${randomMessage}</span>
+                    <span style="font-size: 0.8em; color: #6c757d;">${randomRegion}</span>
+                </div>
+                <div style="font-size: 0.9em; color: #495057; margin-top: 5px;">
+                    ${randomCategory} • ${new Date().toLocaleTimeString()}
+                </div>
+            `;
+
+            signalStreams.insertBefore(newSignal, signalStreams.firstChild);
+
+            // Keep only last 20 signals
+            while (signalStreams.children.length > 20) {
+                signalStreams.removeChild(signalStreams.lastChild);
+            }
+        }
+
+        // Load signal streams when signals tab is active
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.getAttribute('data-tab');
+                if (tabId === 'signals') {
+                    loadSignalStreams();
+                    startLiveUpdates();
+                } else {
+                    clearInterval(streamInterval);
+                }
+            });
+        });
+
+        // Initialize signal streams if on signals tab
+        if (document.querySelector('.nav-tab.active').getAttribute('data-tab') === 'signals') {
+            loadSignalStreams();
+            startLiveUpdates();
+        }
+
+        // Context Map functionality
+        function loadContextTimeline() {
+            const timeline = document.getElementById('context-timeline');
+            const states = ['Draft', 'Evaluated', 'Simulated', 'Executed', 'Learned'];
+
+            timeline.innerHTML = states.map((state, index) => `
+                <div style="text-align: center; flex: 1;">
+                    <div style="width: 60px; height: 60px; border-radius: 50%; background: ${index < 3 ? '#007bff' : '#e9ecef'}; color: white; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; font-size: 1.5em;">
+                        ${index === 0 ? '📝' : index === 1 ? '🔍' : index === 2 ? '🎭' : index === 3 ? '⚡' : '🧠'}
+                    </div>
+                    <div style="font-weight: bold; color: ${index < 3 ? '#007bff' : '#6c757d'}; font-size: 0.9em;">${state}</div>
+                    ${index < states.length - 1 ? '<div style="height: 2px; background: #007bff; margin: 10px 0; flex: 1;"></div>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function inspectUserSession() {
+            const mockSession = {
+                userId: 'user_' + Math.random().toString(36).substr(2, 9),
+                sessionId: 'session_' + Math.random().toString(36).substr(2, 9),
+                location: 'San Francisco, CA',
+                device: 'iPhone 15 Pro',
+                trustScore: 0.92,
+                lastActivity: new Date().toLocaleString(),
+                actions: ['login', 'view_product', 'add_to_cart', 'checkout_start']
+            };
+
+            alert(`Session Details:
+User ID: ${mockSession.userId}
+Session ID: ${mockSession.sessionId}
+Location: ${mockSession.location}
+Device: ${mockSession.device}
+Trust Score: ${(mockSession.trustScore * 100).toFixed(1)}%
+Last Activity: ${mockSession.lastActivity}
+Recent Actions: ${mockSession.actions.join(', ')}`);
+        }
+
+        function showDependencyGraph() {
+            alert('Full dependency graph visualization would show:\n\n• Service-to-service dependencies\n• Data flow patterns\n• Failure propagation paths\n• Performance bottlenecks\n• Critical path analysis\n\nThis would be implemented with a graph visualization library like D3.js or Cytoscape.js');
+        }
+
+        function timeTravel(direction) {
+            const timeDisplay = document.getElementById('current-time');
+            const slider = document.getElementById('time-slider');
+
+            if (direction === 'past') {
+                slider.value = Math.max(0, parseInt(slider.value) - 20);
+            } else if (direction === 'future') {
+                slider.value = Math.min(100, parseInt(slider.value) + 20);
+            }
+
+            updateTimeDisplay();
+        }
+
+        function updateTimeDisplay() {
+            const slider = document.getElementById('time-slider');
+            const timeDisplay = document.getElementById('current-time');
+            const value = parseInt(slider.value);
+
+            if (value < 33) {
+                timeDisplay.textContent = `${33 - value} min ago`;
+            } else if (value > 66) {
+                timeDisplay.textContent = `+${value - 66} min predicted`;
+            } else {
+                timeDisplay.textContent = 'Now';
+            }
+        }
+
+        // Load context timeline when context tab is active
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.getAttribute('data-tab');
+                if (tabId === 'context') {
+                    loadContextTimeline();
+                }
+            });
+        });
+
+        // Initialize context timeline if on context tab
+        if (document.querySelector('.nav-tab.active').getAttribute('data-tab') === 'context') {
+            loadContextTimeline();
+        }
+</body>
+</html>

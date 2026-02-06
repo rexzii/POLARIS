@@ -1,0 +1,591 @@
+openapi: 3.0.3
+info:
+  title: Polaris Decision Intelligence Engine API
+  description: Enterprise-grade autonomous decision making platform
+  version: 2.1.0
+  contact:
+    name: Polaris Support
+    email: support@polaris.ai
+    url: https://polaris.ai/support
+  license:
+    name: Enterprise License
+    url: https://polaris.ai/license
+
+servers:
+  - url: https://api.polaris.ai/v1
+    description: Production server
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+
+security:
+  - ApiKeyAuth: []
+  - BearerAuth: []
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Check the health status of the Polaris system
+      tags:
+        - System
+      responses:
+        '200':
+          description: System is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: System is unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /decisions:
+    post:
+      summary: Make autonomous decision
+      description: Submit a signal for autonomous decision making
+      tags:
+        - Decisions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      responses:
+        '201':
+          description: Decision made successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /decisions/{decisionId}:
+    get:
+      summary: Get decision details
+      description: Retrieve detailed information about a specific decision
+      tags:
+        - Decisions
+      parameters:
+        - name: decisionId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique identifier of the decision
+      responses:
+        '200':
+          description: Decision details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionDetails'
+        '404':
+          description: Decision not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /decisions/{decisionId}/explain:
+    get:
+      summary: Get decision explanation
+      description: Retrieve detailed explanation of how a decision was made
+      tags:
+        - Decisions
+      parameters:
+        - name: decisionId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique identifier of the decision
+      responses:
+        '200':
+          description: Decision explanation retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionExplanation'
+        '404':
+          description: Decision not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /decisions/{decisionId}/rollback:
+    post:
+      summary: Rollback decision
+      description: Rollback a previously executed decision
+      tags:
+        - Decisions
+      parameters:
+        - name: decisionId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique identifier of the decision
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RollbackRequest'
+      responses:
+        '200':
+          description: Decision rolled back successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RollbackResponse'
+        '400':
+          description: Cannot rollback decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /analytics/decisions:
+    get:
+      summary: Get decision analytics
+      description: Retrieve analytics and metrics about decision performance
+      tags:
+        - Analytics
+      parameters:
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Start date for analytics (YYYY-MM-DD)
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: End date for analytics (YYYY-MM-DD)
+        - name: decision_type
+          in: query
+          schema:
+            type: string
+            enum: [pricing, fraud, routing, medical, risk]
+          description: Filter by decision type
+        - name: tenant_id
+          in: query
+          schema:
+            type: string
+          description: Filter by tenant
+      responses:
+        '200':
+          description: Analytics data retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsResponse'
+
+  /models:
+    get:
+      summary: List available models
+      description: Get list of available decision models
+      tags:
+        - Models
+      responses:
+        '200':
+          description: Models retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelsResponse'
+
+  /models/{modelId}/performance:
+    get:
+      summary: Get model performance
+      description: Retrieve performance metrics for a specific model
+      tags:
+        - Models
+      parameters:
+        - name: modelId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique identifier of the model
+      responses:
+        '200':
+          description: Model performance retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelPerformance'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    DecisionRequest:
+      type: object
+      required:
+        - signal_id
+        - decision_type
+      properties:
+        signal_id:
+          type: string
+          description: Unique identifier for the signal/request
+          example: "user-123-purchase"
+        decision_type:
+          type: string
+          enum: [pricing, fraud, routing, medical, risk]
+          description: Type of decision to make
+          example: "pricing"
+        tenant_id:
+          type: string
+          description: Tenant/organization identifier
+          example: "ecommerce"
+        urgent:
+          type: boolean
+          description: Whether this is an urgent decision requiring immediate processing
+          default: false
+        simulate:
+          type: boolean
+          description: Run in simulation mode (no actual execution)
+          default: false
+        constraints:
+          type: object
+          description: Business constraints for the decision
+          example: {"max_discount": 0.3, "risk_threshold": 0.1}
+        objectives:
+          type: array
+          items:
+            type: string
+          description: Business objectives to optimize for
+          example: ["maximize_revenue", "customer_satisfaction"]
+        metadata:
+          type: object
+          description: Additional context data for decision making
+          example: {"user_loyalty": "gold", "cart_value": 150.00}
+        timeout:
+          type: integer
+          description: Decision timeout in milliseconds
+          minimum: 1000
+          maximum: 30000
+          default: 5000
+
+    DecisionResponse:
+      type: object
+      properties:
+        decision_id:
+          type: string
+          description: Unique identifier for the decision
+          example: "dec-12345"
+        status:
+          type: string
+          enum: [approved, rejected, pending]
+          description: Decision outcome
+          example: "approved"
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Confidence score of the decision
+          example: 0.95
+        risk:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Risk score of the decision
+          example: 0.05
+        explanation:
+          type: string
+          description: Human-readable explanation of the decision
+          example: "Approved based on strong user history and low-risk indicators"
+        execution_time_ms:
+          type: integer
+          description: Time taken to make the decision
+          example: 15
+        model_version:
+          type: string
+          description: Version of the model used
+          example: "v2.1.0"
+        recommended_action:
+          type: object
+          description: Recommended action to take
+          example: {"discount_percentage": 0.15, "reason": "loyalty_bonus"}
+
+    DecisionDetails:
+      type: object
+      properties:
+        decision_id:
+          type: string
+        signal_id:
+          type: string
+        decision_type:
+          type: string
+        status:
+          type: string
+        confidence:
+          type: number
+        risk:
+          type: number
+        explanation:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        executed_at:
+          type: string
+          format: date-time
+        tenant_id:
+          type: string
+        metadata:
+          type: object
+        audit_trail:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+
+    DecisionExplanation:
+      type: object
+      properties:
+        decision_id:
+          type: string
+        factors:
+          type: array
+          items:
+            $ref: '#/components/schemas/DecisionFactor'
+        rules_applied:
+          type: array
+          items:
+            type: string
+        model_contributions:
+          type: object
+        confidence_breakdown:
+          type: object
+
+    DecisionFactor:
+      type: object
+      properties:
+        name:
+          type: string
+        value:
+          type: number
+        weight:
+          type: number
+        impact:
+          type: string
+          enum: [positive, negative, neutral]
+
+    RollbackRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          description: Reason for rollback
+          example: "Customer complaint"
+        compensation_action:
+          type: string
+          description: Action to compensate for the decision
+          example: "refund_discount"
+
+    RollbackResponse:
+      type: object
+      properties:
+        rollback_id:
+          type: string
+        status:
+          type: string
+          enum: [completed, failed, pending]
+        compensation_applied:
+          type: boolean
+
+    AnalyticsResponse:
+      type: object
+      properties:
+        total_decisions:
+          type: integer
+        decisions_by_type:
+          type: object
+        decisions_by_status:
+          type: object
+        average_confidence:
+          type: number
+        average_risk:
+          type: number
+        average_latency_ms:
+          type: number
+        error_rate:
+          type: number
+        time_series:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeSeriesPoint'
+
+    TimeSeriesPoint:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        decisions_count:
+          type: integer
+        average_confidence:
+          type: number
+        average_latency:
+          type: number
+
+    ModelsResponse:
+      type: object
+      properties:
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelInfo'
+
+    ModelInfo:
+      type: object
+      properties:
+        model_id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        version:
+          type: string
+        status:
+          type: string
+          enum: [active, training, retired]
+        accuracy:
+          type: number
+        last_trained:
+          type: string
+          format: date-time
+
+    ModelPerformance:
+      type: object
+      properties:
+        model_id:
+          type: string
+        accuracy:
+          type: number
+        precision:
+          type: number
+        recall:
+          type: number
+        f1_score:
+          type: number
+        auc_roc:
+          type: number
+        drift_detected:
+          type: boolean
+        performance_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/PerformancePoint'
+
+    PerformancePoint:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        accuracy:
+          type: number
+        precision:
+          type: number
+        recall:
+          type: number
+
+    AuditEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        action:
+          type: string
+        actor:
+          type: string
+        details:
+          type: object
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        version:
+          type: string
+        uptime_seconds:
+          type: integer
+        services:
+          type: object
+          properties:
+            database:
+              type: string
+              enum: [up, down]
+            redis:
+              type: string
+              enum: [up, down]
+            kafka:
+              type: string
+              enum: [up, down]
+            models:
+              type: string
+              enum: [up, down]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        error_code:
+          type: string
+        details:
+          type: object
+        request_id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
