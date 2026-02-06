@@ -684,20 +684,6 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ---
 
-## 📞 Contact
-
-**Polaris Team**
-- Website: [polaris.ai](https://polaris.ai)
-- Sales: sales@polaris.ai
-- Support: support@polaris.ai
-- Enterprise: enterprise@polaris.ai
-
-**Follow Us**
-- Twitter: [@polaris_ai](https://twitter.com/polaris_ai)
-- LinkedIn: [Polaris AI](https://linkedin.com/company/polaris-ai)
-- GitHub: [polaris](https://github.com/polaris-ai)
-
-```bash
 # Clone repository
 git clone https://github.com/polaris/decision-engine.git
 cd Polaris
@@ -727,11 +713,10 @@ cd ../..
 cd backend/python
 pip install -r requirements.txt
 python -m decision_logic.server
-```
+
 
 ### Make Your First Decision
 
-```bash
 curl -X POST http://localhost:8081/api/v1/decisions \
   -H "X-Tenant-ID: demo-tenant" \
   -H "Content-Type: application/json" \
@@ -745,7 +730,7 @@ curl -X POST http://localhost:8081/api/v1/decisions \
     },
     "objectives": ["maximize_revenue"]
   }'
-```
+
 
 Response:
 ```json
@@ -979,7 +964,6 @@ Proprietary - All rights reserved
 
 ## 📞 Support
 
-- 📧 Email: support@polaris.dev
 - 💬 Slack: #polaris
 - 📖 Docs: https://docs.polaris.dev
 - 🐛 Issues: https://github.com/polaris/decision-engine/issues
